@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paris Prefecture Bot</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <h1>Paris Prefecture Bot</h1>
+    <div class="counts" id="counts"></div>
+    <input id="api-key" type="password" placeholder="API key (если задан)" />
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="requests" class="active">Заявки</button>
+    <button data-tab="slots">Слоты</button>
+    <button data-tab="events">События</button>
+    <button data-tab="create">+ Новая заявка</button>
+  </nav>
+
+  <main>
+    <section id="tab-requests" class="tab active">
+      <div class="toolbar">
+        <select id="filter-status">
+          <option value="">Все статусы</option>
+          <option value="pending">pending</option>
+          <option value="booking">booking</option>
+          <option value="booked">booked</option>
+          <option value="failed">failed</option>
+          <option value="cancelled">cancelled</option>
+        </select>
+        <button id="refresh-requests">Обновить</button>
+      </div>
+      <table id="requests-table">
+        <thead><tr>
+          <th>ID</th><th>Статус</th><th>URL</th><th>Профиль</th>
+          <th>Фильтры</th><th>Auto-submit</th><th>Попытки</th>
+          <th>Слот</th><th>Ошибка</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-slots" class="tab">
+      <div class="toolbar">
+        <input id="slots-url" placeholder="фильтр по URL (опционально)" />
+        <button id="refresh-slots">Обновить</button>
+      </div>
+      <table id="slots-table">
+        <thead><tr>
+          <th>Время</th><th>URL</th><th>Кол-во</th><th>Слоты</th>
+          <th>Сматчились</th><th>ms</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-events" class="tab">
+      <div class="toolbar">
+        <select id="filter-level">
+          <option value="">Все уровни</option>
+          <option value="info">info</option>
+          <option value="warn">warn</option>
+          <option value="error">error</option>
+        </select>
+        <button id="refresh-events">Обновить</button>
+      </div>
+      <table id="events-table">
+        <thead><tr>
+          <th>Время</th><th>Уровень</th><th>Тип</th>
+          <th>Заявка</th><th>Сообщение</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-create" class="tab">
+      <form id="create-form">
+        <fieldset>
+          <legend>Префектура</legend>
+          <label>URL демарша
+            <input name="prefectureUrl" required
+              placeholder="https://www.rdv-prefecture.interieur.gouv.fr/rdvpref/reservation/demarche/4443/" />
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Профиль</legend>
+          <div class="grid">
+            <label>Имя <input name="firstName" required /></label>
+            <label>Фамилия <input name="lastName" required /></label>
+            <label>Email <input name="email" type="email" required /></label>
+            <label>Телефон <input name="phone" required /></label>
+            <label>Дата рождения <input name="birthDate" type="date" /></label>
+            <label>Место рождения <input name="birthPlace" /></label>
+            <label>Адрес <input name="address" /></label>
+            <label>Индекс <input name="postalCode" /></label>
+            <label>Город <input name="city" /></label>
+            <label>Паспорт <input name="passport" /></label>
+            <label>Виза <input name="visa" /></label>
+            <label>AGDREF <input name="agdref" /></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Фильтры слотов</legend>
+          <div class="grid">
+            <label>Не раньше <input name="dateFrom" type="date" /></label>
+            <label>Не позже  <input name="dateTo"   type="date" /></label>
+          </div>
+          <label>Дни недели (множественный выбор, Ctrl/Cmd)
+            <select name="days" multiple size="7">
+              <option value="1">Пн</option><option value="2">Вт</option>
+              <option value="3">Ср</option><option value="4">Чт</option>
+              <option value="5">Пт</option><option value="6">Сб</option>
+              <option value="0">Вс</option>
+            </select>
+          </label>
+          <label>Временные интервалы (по одному в строке, формат HH:MM-HH:MM)
+            <textarea name="timeSlots" rows="3" placeholder="08:00-12:00&#10;14:00-18:00"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Опции</legend>
+          <label><input name="autoSubmit" type="checkbox" /> Автоматический submit формы (иначе бот остановится перед последним кликом)</label>
+          <label>Макс. попыток <input name="maxAttempts" type="number" min="1" max="50" value="5" /></label>
+          <label>Telegram chat id (опционально) <input name="telegramChatId" /></label>
+        </fieldset>
+
+        <button type="submit">Создать заявку</button>
+        <p id="create-result"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
