@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+data/
+logs/
+screenshots/
+captcha/
+tmp/
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode
+README.md
+docs/
