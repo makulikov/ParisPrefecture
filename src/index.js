@@ -5,6 +5,7 @@ const config = require('./config');
 const { migrate } = require('./db/migrate');
 const { closeDb } = require('./db');
 const { startApi } = require('./api');
+const { startWorker, stopWorker } = require('./worker');
 const retention = require('./db/retention');
 
 async function main() {
@@ -18,19 +19,18 @@ async function main() {
   retention.start();
 
   const server = await startApi();
-
-  // Worker is wired in commit 3.
-  logger.warn('worker not wired yet — API + UI active, polling disabled');
+  startWorker();
 
   for (const sig of ['SIGINT', 'SIGTERM']) {
-    process.on(sig, () => {
+    process.on(sig, async () => {
       logger.info({ sig }, 'shutting down');
       retention.stop();
+      await stopWorker();
       server.close(() => {
         closeDb();
         process.exit(0);
       });
-      setTimeout(() => process.exit(1), 5000).unref();
+      setTimeout(() => process.exit(1), 8000).unref();
     });
   }
 }
