@@ -6,7 +6,6 @@ const { SITE_SELECTORS, classifyUrl } = require('./selectors');
 const { injectHelpers } = require('./page-helpers');
 const { solveCaptcha } = require('./captcha');
 const { sleep, screenshot } = require('./utils');
-const config = require('../config');
 
 /**
  * Navigate from `prefectureUrl` (the home demarche page) through CGU into

@@ -7,6 +7,7 @@ const { launch, close } = require('./browser');
 const { collectSlots } = require('./pages');
 const { bookSlot } = require('./booker');
 const { slotMatches, sleep } = require('./utils');
+const telegram = require('../notify/telegram');
 
 let stopFlag = false;
 let running = false;
@@ -84,7 +85,7 @@ async function attemptBooking(page, request, slot) {
   });
   const result = await bookSlot(page, request, slot);
   if (result.ok) {
-    queries.updateRequest(request.id, {
+    const updated = queries.updateRequest(request.id, {
       status: 'booked',
       bookedSlot: `${slot.date || ''} ${slot.time}`.trim(),
       bookedAt: new Date().toISOString(),
@@ -96,25 +97,40 @@ async function attemptBooking(page, request, slot) {
       requestId: request.id,
       message: `booked ${slot.time} on ${slot.date || '?'}`,
     });
-  } else {
-    const updated = queries.incrementAttempts(request.id);
-    const failed = updated.attempts >= updated.maxAttempts;
-    queries.updateRequest(request.id, {
-      status: failed ? 'failed' : 'pending',
-      lastError: result.error || 'unknown',
-    });
-    queries.recordEvent({
-      level: 'error',
-      type: failed ? 'booking_failed' : 'booking_retry',
-      requestId: request.id,
-      message: result.error || 'unknown error',
-    });
+    telegram.notifyBooked(updated, slot).catch(() => {});
+    return;
   }
+
+  // Special-case the "form filled, waiting for human" path. Attempts counter
+  // doesn't move because the user is expected to act.
+  if (result.error === 'awaiting_manual_submit') {
+    queries.updateRequest(request.id, {
+      status: 'booking',
+      lastError: 'awaiting_manual_submit',
+    });
+    telegram.notifyManualNeeded(request).catch(() => {});
+    return;
+  }
+
+  const updated = queries.incrementAttempts(request.id);
+  const failed = updated.attempts >= updated.maxAttempts;
+  const fresh = queries.updateRequest(request.id, {
+    status: failed ? 'failed' : 'pending',
+    lastError: result.error || 'unknown',
+  });
+  queries.recordEvent({
+    level: 'error',
+    type: failed ? 'booking_failed' : 'booking_retry',
+    requestId: request.id,
+    message: result.error || 'unknown error',
+  });
+  if (failed) telegram.notifyFailed(fresh, result.error || 'unknown').catch(() => {});
 }
 
 async function loop() {
   running = true;
   queries.recordEvent({ level: 'info', type: 'worker_started' });
+  telegram.notifySystem('worker started').catch(() => {});
   logger.info({ interval: config.worker.checkIntervalSec }, 'worker started');
   while (!stopFlag) {
     try {
